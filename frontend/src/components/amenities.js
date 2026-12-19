@@ -1,0 +1,16 @@
+export const AMENITY_ICON = {
+  WiFi: 'wifi',
+  'Charging Point': 'plug',
+  'Water Bottle': 'drop',
+  Blanket: 'blanket',
+  'Reading Light': 'light',
+  CCTV: 'cctv',
+  'GPS Tracking': 'gps',
+  'Live Bus Tracking': 'gps',
+  'Emergency Exit': 'exit',
+  'First Aid Kit': 'firstaid',
+  'Fire Extinguisher': 'fire',
+  Snacks: 'snack',
+  Pillow: 'pillow',
+  'Movie Screen': 'tv',
+};

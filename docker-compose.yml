@@ -1,0 +1,23 @@
+# Local full-stack run:  docker compose up --build
+# then seed demo data:   docker compose exec api node seed/seed.js
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on: [mongo]
+    ports:
+      - "5000:5000"
+    environment:
+      MONGO_URI: mongodb://mongo:27017/yatrika
+      JWT_SECRET: ${JWT_SECRET:-docker-demo-secret-change-me-please-0123456789}
+      CLIENT_URL: http://localhost:5000
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+volumes:
+  mongo-data:
