@@ -23,20 +23,26 @@ app.use(
   })
 );
 app.use(
-  cors({
-    origin: (origin, cb) => {
-      // same-origin requests, curl and server-to-server (webhook) calls have no Origin header
-      if (!origin || env.clientUrls.includes(origin.replace(/\/$/, ''))) return cb(null, true);
-      // Local development: allow the app on any localhost / 127.0.0.1 port (3000, 3001, ...)
-      if (!env.isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return cb(null, true);
-      // Development only: any other origin (LAN IP, tunnels, port forwarding) is allowed too, with a console hint.
-      if (!env.isProd) {
-        console.warn(`[cors] allowing dev origin ${origin}. Set CLIENT_URL=${origin} in backend/.env for production-like behaviour.`);
-        return cb(null, true);
+  cors((req, cb) => {
+    const origin = req.header('Origin');
+    const host = req.header('X-Forwarded-Host') || req.header('Host');
+    let allowed = !origin; // curl, server-to-server and webhook calls have no Origin header
+    if (origin) {
+      const clean = origin.replace(/\/$/, '');
+      let originHost = '';
+      try {
+        originHost = new URL(clean).host;
+      } catch (e) {
+        originHost = '';
       }
-      return cb(new Error('Not allowed by CORS'));
-    },
-    credentials: true,
+      if (env.clientUrls.includes(clean)) allowed = true; // CLIENT_URL
+      else if (originHost && originHost === host) allowed = true; // the app served by this same server
+      else if (!env.isProd) allowed = true; // development: localhost, LAN, tunnels
+    }
+    if (allowed) return cb(null, { origin: true, credentials: true });
+    const err = new Error('Not allowed by CORS');
+    err.status = 403;
+    return cb(err);
   })
 );
 app.use(compression());
