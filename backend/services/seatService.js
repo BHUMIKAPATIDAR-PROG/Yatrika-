@@ -96,7 +96,8 @@ async function releaseUserLocks(scheduleId, userId) {
  * seats already claimed in this call are released again.
  */
 async function lockSeats({ scheduleId, userId, seatNumbers }) {
-  const unique = [...new Set(seatNumbers)];
+  // sorted, so overlapping requests claim seats in the same order and one of them wins
+  const unique = [...new Set(seatNumbers)].sort();
   if (!unique.length) throw new ApiError(400, 'Please select at least one seat.');
   if (unique.length > env.maxSeatsPerBooking) {
     throw new ApiError(400, `You can book at most ${env.maxSeatsPerBooking} seats at a time.`);
