@@ -2,6 +2,16 @@
 
 Yatrika is a full-stack MERN bus booking platform: search buses, pick seats on a live seat map, pay with Razorpay, get a PDF e-ticket with a QR code, cancel with automatic refunds, and manage everything from an admin console.
 
+**Live demo:** https://yatrika-3okp.onrender.com (hosted on a free tier, so the first request can be slow)
+
+## Screenshots
+
+![Yatrika home page with bus search](docs/screenshots/yatrika-home.png)
+
+<img src="docs/screenshots/yatrika-ticket.png" alt="Yatrika e-ticket" width="450">
+
+## Tech stack
+
 - **Frontend:** React 18 (Create React App), React Router 6, plain CSS, Recharts, Socket.IO client. JavaScript only.
 - **Backend:** Node.js, Express 4, MongoDB + Mongoose 8, JWT auth, Zod validation, Socket.IO, Razorpay, Nodemailer, Cloudinary, PDFKit + QRCode.
 - **Tests:** Jest + Supertest (+ mongodb-memory-server).
@@ -21,6 +31,20 @@ Yatrika is a full-stack MERN bus booking platform: search buses, pick seats on a
 - Dashboard (revenue, bookings, top routes/operators), bookings, payments, refunds (retry / mark processed).
 - CRUD for cities, routes, buses (photo upload), schedules, coupons.
 - Reviews moderation, support inbox, customer management (block/unblock), reports with CSV export.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[React client] -->|REST with JWT| B[Express routes]
+  A <-->|Socket.IO seat updates| B
+  B --> C[Middleware and controllers]
+  C --> D[Services]
+  D --> E[(MongoDB)]
+  D --> F[Razorpay, SMTP, Cloudinary]
+```
+
+**Main relationships:** a Route connects two Cities, a Bus runs on a Route, a Schedule is one trip of a Bus, each Schedule has Seat documents, and a Booking links a User, a Schedule, passengers and a Payment.
 
 ## Project structure
 
@@ -91,6 +115,8 @@ Seed volume: 42 cities, 186 routes, 25 operators, 636 buses (min. 3 per route). 
 
 ## Environment variables
 
+Set `DEMO_SITE=true` only on a public demo deployment: it keeps simulated payments available when `NODE_ENV=production` and no Razorpay keys are set.
+
 ### backend/.env
 
 | Variable | Purpose |
@@ -145,6 +171,14 @@ Payment confirmation happens only after the backend verifies the HMAC signature 
 - GST 5% on (base − discount); convenience fee 2% of base, clamped to ₹15–₹60.
 - Refund by time before departure: ≥24h 90%, 12–24h 75%, 6–12h 50%, 2–6h 25%, <2h 0%. Convenience fee is non-refundable. Admin/operator cancellations refund 100%.
 
+## Security
+
+- Passwords hashed with bcrypt; JWTs are rejected after a password change
+- Admin routes protected by role middleware
+- Zod validation on the main customer endpoints and removal of MongoDB operator keys from input
+- Helmet, CORS origin checks and stricter rate limiting on auth routes
+- Payment and webhook signatures verified on the server
+
 ## Tests
 
 ```bash
@@ -182,11 +216,16 @@ Atlas checklist: create a cluster, add a database user, allow your host's IP (or
 | Search | `GET /api/buses/cities`, `/home`, `/search`, `/schedule/:scheduleId` |
 | Seats | `GET /api/seats/:scheduleId`, `POST /api/seats/lock`, `GET /:scheduleId/my-lock`, `DELETE /:scheduleId/lock` |
 | Bookings | `POST /api/bookings`, `GET /mine`, `GET /:id`, `POST /:id/cancel`, `GET /:id/ticket.pdf` |
-| Payments | `GET /config`, `POST /create-order`, `/verify`, `/failed`, `/webhook`, `GET /status/:bookingId` |
+| Payments | `GET /config`, `POST /create-order`, `/demo-pay`, `/verify`, `/failed`, `/webhook`, `GET /status/:bookingId` |
 | Misc | coupons, reviews, support, notifications, `GET /api/tickets/verify/:pnr` |
 | Admin | `/api/admin/*` (dashboard, cities, routes, buses, schedules, bookings, payments, refunds, coupons, reviews, support, users, reports) |
 
 ## Known limitations
+
+- Many admin create and update endpoints rely on field picking and Mongoose validation, not Zod.
+- There are no frontend tests.
+- The JWT is stored in localStorage, so an XSS bug could expose it.
+- The seeder has default admin credentials; set `ADMIN_PASSWORD` before seeding a public database.
 
 - Fixed seat layouts (seater 2+2 and two-deck sleeper); no custom layout editor.
 - Operators are embedded data on buses, not separate logins.
