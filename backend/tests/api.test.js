@@ -4,6 +4,7 @@
  * existing database instead, or SKIP_DB_TESTS=true to skip this file.
  */
 process.env.NODE_ENV = 'test';
+process.env.DEMO_OCCUPANCY = 'false'; // tests need every seat free
 process.env.JWT_SECRET = 'test-secret-test-secret-test-secret';
 process.env.RAZORPAY_KEY_ID = 'rzp_test_dummy';
 process.env.RAZORPAY_KEY_SECRET = 'rzp_secret_dummy';
